@@ -142,7 +142,12 @@ namespace RestAPI_Labb
 
 				context.PersonInterests.Add(personInterest);
 				await context.SaveChangesAsync();
-				return Results.Created($"/person/{personId}/interest/{interestId}", personInterest);
+				return Results.Created($"/person/{personId}/interest/{interestId}", new
+				{
+					personInterest.PersonInterestID,
+					personInterest.PersonID,
+					personInterest.InterestID
+				});
 
 
 			});
@@ -174,7 +179,11 @@ namespace RestAPI_Labb
 				context.PersonInterestLinks.Add(personInterestLink);
 				await context.SaveChangesAsync();
 
-				return Results.Created($"/person/{personId}/interest/{interestId}/links/{personInterestLink.PeronInterestLinkID}", personInterestLink);
+				return Results.Created($"/person/{personId}/interest/{interestId}/links/{personInterestLink.PeronInterestLinkID}", new
+				{
+					personInterest.PersonInterestID,
+					personInterestLink.Url	
+				});
 
 			});
 
