@@ -58,15 +58,15 @@ namespace RestAPI_Labb
 				return Results.Ok(persons);
 			});
 
-			app.MapGet("/person/{id}/interests", async (RestAPILabbContext context, int id) =>
+			app.MapGet("/persons/{id}/interests", async (RestAPILabbContext context, int id) =>
 			{
 				var person = await context.Persons
 					.Where(p => p.PersonID == id)
 					.Select(p => new
 					{
-						p.PersonID,
-						p.PersonFirstName,
-						p.PersonLastName,
+						Id=p.PersonID,
+						FirstName=p.PersonFirstName,
+						LastName=p.PersonLastName,
 						Interests = p.PersonInterests.Select(pi => new
 						{
 							pi.Interest.InterestID,
@@ -74,7 +74,7 @@ namespace RestAPI_Labb
 							pi.Interest.Description
 						}).ToList()
 
-					}).SingleOrDefaultAsync();
+					}).FirstOrDefaultAsync();
 
 
 
@@ -83,7 +83,7 @@ namespace RestAPI_Labb
 
 			});
 
-			app.MapGet("/person/{id}/links", async (RestAPILabbContext context, int id) =>
+			app.MapGet("/persons/{id}/links", async (RestAPILabbContext context, int id) =>
 			{
 
 				var person = await context.Persons
@@ -95,21 +95,20 @@ namespace RestAPI_Labb
 						p.PersonLastName,
 						Links = p.PersonInterests.SelectMany(pi => pi.PersonInterestLinks.Select(link => new
 						{
-							PeronInterestLinkID = link.PeronInterestLinkID,
+							PersonInterestLinkID = link.PeronInterestLinkID,
 							link.Url,
-							InterestID = pi.Interest.InterestID,
-
+							InterestId = pi.Interest.InterestID,
 							InterestTitle = pi.Interest.Title
 
 						})).ToList()
 
-					}).SingleOrDefaultAsync();
+					}).FirstOrDefaultAsync();
 
 				return person != null ? Results.Ok(person)
 					: Results.NotFound();
 			});
 
-			app.MapPost("/person/{personId}/interest/{interestId}", async (RestAPILabbContext context, int personId, int interestId) =>
+			app.MapPost("/persons/{personId}/interests/{interestId}", async (RestAPILabbContext context, int personId, int interestId) =>
 			{
 				var person = await context.Persons.FirstOrDefaultAsync(p => p.PersonID == personId);
 
@@ -142,7 +141,8 @@ namespace RestAPI_Labb
 
 				context.PersonInterests.Add(personInterest);
 				await context.SaveChangesAsync();
-				return Results.Created($"/person/{personId}/interest/{interestId}", new
+
+				return Results.Created($"/persons/{personId}/interests/{interestId}", new
 				{
 					personInterest.PersonInterestID,
 					personInterest.PersonID,
@@ -153,7 +153,7 @@ namespace RestAPI_Labb
 			});
 
 
-			app.MapPost("/person/{personId}/{interests}/{interesetId}/links", async (RestAPILabbContext context, PersonInterestLinkDto dto, int personId, int interestId) =>
+			app.MapPost("/persons/{personId}/interests/{interestId}/links", async (RestAPILabbContext context, int personId, int interestId, PersonInterestLinkDto dto) =>
 			{
 				if (string.IsNullOrWhiteSpace(dto.Url))
 				{
@@ -166,7 +166,7 @@ namespace RestAPI_Labb
 
 				if (personInterest == null)
 				{
-					return Results.NotFound("Interest Not Found");
+					return Results.NotFound("Person is not linked to this interest");
 
 				}
 
@@ -179,8 +179,9 @@ namespace RestAPI_Labb
 				context.PersonInterestLinks.Add(personInterestLink);
 				await context.SaveChangesAsync();
 
-				return Results.Created($"/person/{personId}/interest/{interestId}/links/{personInterestLink.PeronInterestLinkID}", new
+				return Results.Created($"/persons/{personId}/interest/{interestId}/links/{personInterestLink.PeronInterestLinkID}", new
 				{
+					LinkId=personInterestLink.PeronInterestLinkID,
 					personInterest.PersonInterestID,
 					personInterestLink.Url	
 				});
